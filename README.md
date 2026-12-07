@@ -6,36 +6,68 @@ modelos de análisis del sistema.
 
 **Sitio web publicado:** [Abrir BarberShop Calamani](https://cesarmonasterios.github.io/barbershop-calamani/)
 
+El sitio de GitHub Pages es estático. Para iniciar sesión como administrador
+desde internet, publica el servicio Node de este repositorio (por ejemplo,
+usando `render.yaml`) y abre la URL que te entregue el proveedor.
+
 ## Estructura
 
 - `web/index.html`: punto de entrada de la aplicación.
 - `web/css/styles.css`: estilos adaptables a celulares, tabletas y escritorio.
 - `web/js/model.js`: datos, disponibilidad, validaciones y almacenamiento local.
-- `web/js/view.js`: componentes, contenido y diagramas.
-- `web/js/controller.js`: estado y flujo de las reservas.
-- `server/`: API en TypeScript, PostgreSQL y conexión con WhatsApp Business.
+- `web/js/App.js`: composición de la página y navegación por rol.
+- `web/js/components/`: componentes React por función, incluidos tarjetas,
+  secciones, reservas, diagramas, acceso y recursos del proyecto.
+- `web/js/main.js`: punto de entrada React.
+- `web/images/diagramas/`: diagramas UML y de análisis.
+- `server/src/`: API Node.js separada en rutas, controladores, servicios,
+  autenticación y acceso a PostgreSQL.
+- `server/index.js`: inicio del servidor Node.js.
 
-La aplicación web usa React y las fuentes de Google mediante CDN.
+La aplicación web usa módulos ES nativos, React y las fuentes de Google mediante
+CDN. El CSS y las clases visuales existentes se mantienen en
+`web/css/styles.css`.
+
+## Vistas por rol
+
+- **Cliente:** servicios, barberos, sucursales, reservas y consulta de una cita
+  con su código y cédula.
+- **Administrador:** después de iniciar sesión, acceso al panel y a todas las
+  fases, diagramas y materiales del proyecto.
 
 ## Ejecutar el sitio web
 
-Desde la carpeta del proyecto, inicia un servidor estático:
+Desde la carpeta raíz del proyecto, instala las dependencias e inicia la web:
 
 ```powershell
-cd web
-python -m http.server 8000
+npm install --prefix server
+npm start
 ```
 
-Abre <http://localhost:8000> en el navegador.
+La aplicación estará disponible en <http://localhost:3000>. El servidor también
+expone la API de reservas en la misma dirección. Usa `npm run dev` para iniciar
+el modo de desarrollo con reinicio automático.
 
 ## Configurar la API
 
-1. Crea la base de datos y ejecuta `server/schema.sql`.
-2. Copia `server/.env.example` a `server/.env` y configura la base de datos y
-   las credenciales de WhatsApp Business.
-3. En `web/js/model.js`, configura `API` con la URL del servidor.
-4. Desde `server/`, instala dependencias con `npm install` e inicia la API con
-   `npm start`.
+1. Crea la base de datos, ejecuta `server/schema.sql`, copia
+   `server/.env.example` a `server/.env` y configura `DATABASE_URL`. Si ya
+   tienes la base creada, ejecuta `server/migrations/001_admin_account.sql`.
+   Reemplaza usuario, clave, host, puerto y nombre de base en la URL de ejemplo;
+   codifica como URL cualquier carácter especial de la contraseña.
+2. Inicia el servidor en desarrollo con `npm start`. Si aún no hay una cuenta,
+   el panel mostrará el formulario para crearla. La primera cuenta se guarda en
+   PostgreSQL con la contraseña derivada mediante scrypt y la sesión se inicia
+   automáticamente. Después, el formulario cambia a inicio de sesión.
+3. En producción, el alta inicial está deshabilitada por defecto. Habilita
+   `ADMIN_SETUP_ENABLED=true` temporalmente, restringe el acceso al servicio
+   mientras se registra la cuenta y vuelve a deshabilitarla después.
+4. Configura las credenciales de WhatsApp Business si vas a enviar avisos.
+
+Para el despliegue en internet, configura las variables requeridas en el
+servicio Node. Si alojas la web en un dominio distinto, configura
+`FRONTEND_ORIGIN` con el origen exacto del sitio y la URL de la API en
+`window.BARBERSHOP_API_URL`, en `web/index.html`.
 
 No publiques el archivo `.env` ni credenciales. `.gitignore` excluye estos
 archivos; el ejemplo de configuración no contiene credenciales activas.

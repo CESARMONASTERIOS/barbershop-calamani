@@ -1,6 +1,3 @@
-(function (global) {
-"use strict";
-
 const TEAM = [
   "Apaza Choque Ronald",
   "Yanique Quispe Israel",
@@ -344,7 +341,13 @@ function wrap(text) {
   ];
 }
 
-const API = "";
+const API = globalThis.BARBERSHOP_API_URL || location.origin;
+function newReservationCode() {
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return `BC${Array.from(bytes, (byte) => alphabet[byte & 31]).join("")}`;
+}
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const NEG = "59176243108";
 
@@ -364,8 +367,14 @@ const trabaja = (dias, fecha) => {
 
 const wa = (number, text) =>
   `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
-const hh = (time) => `${String(time).padStart(2, "0")}:00`;
-const bn = (id) => BARB.find((barber) => String(barber[0]) === String(id))[1];
+const hh = (time) => {
+  const value = String(time ?? "");
+  return value.includes(":") ? value : `${value.padStart(2, "0")}:00`;
+};
+const bn = (id) => {
+  const barber = BARB.find((item) => String(item[0]) === String(id));
+  return barber ? barber[1] : "Barbero";
+};
 const msgNeg = (cita) =>
   `Hola ${cita.nombre}, su cita fue agendada ✅ en BarberShop Calamani 💈: ${cita.fecha} a las ${hh(cita.hora)} con ${bn(cita.barb)} (código ${cita.id}). Dirección: Alto Lima 1ª Sección, cerca de la Plaza Ballivián, El Alto. Responda SÍ para confirmar su asistencia o NO para cancelar.`;
 
@@ -451,9 +460,9 @@ function saveCitas(citas) {
   }
 }
 
-global.BarberShopModel = {
+export {
   TEAM, SERV, BARB, SUC, PHASE1, DD, SOON, CLS, REL, UW, UH,
   DFD, API, DIAS, NEG, ymd, trabaja, wa, hh, bn, msgNeg, validar,
-  clip, wrap, loadCitas, saveCitas
+  newReservationCode,
+  clip, wrap, loadCitas, saveCitas,
 };
-})(window);

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: barbershop-calamani
+    runtime: node
+    buildCommand: npm install --prefix server
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_SETUP_ENABLED
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
