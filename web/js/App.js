@@ -19,11 +19,9 @@ const ADMIN_NAV = [
   ["equipo", "Equipo"],
   ["sucursales", "Sucursales"],
   ["reservar", "Sacar cita"],
-  ["modelos", "Modelos DFD"],
   ["diagramas", "Diagramas"],
   ["videos", "Videos"],
   ["fase2", "Fase II"],
-  ["fase3", "Fase III"],
 ];
 
 const CLIENT_NAV = [

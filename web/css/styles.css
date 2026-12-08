@@ -611,6 +611,21 @@ th {
   font-weight: 800;
 }
 
+.diagram-concept {
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--mu);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.diagram-open {
+  margin: 0 16px 16px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
 .youtube-card {
   display: flex;
   min-height: 100px;

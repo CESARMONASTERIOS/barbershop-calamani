@@ -1,7 +1,6 @@
 import { h } from "../../react-runtime.js";
-import { DD, SOON } from "../../model.js";
+import { DD } from "../../model.js";
 import { Section } from "../Section.js";
-import { ProjectMilestoneCard } from "./ProjectMilestoneCard.js";
 
 function DataTable({ table }) {
   return h(
@@ -44,9 +43,6 @@ function DataTable({ table }) {
 }
 
 export function DataDictionarySection() {
-  const phaseItems = SOON.filter(
-    (item) => item[2] === "Fase II" || item[2] === "Fase I",
-  );
   return h(
     Section,
     {
@@ -56,16 +52,5 @@ export function DataDictionarySection() {
       lead: "Diccionario de datos: toca una tabla para ver sus campos.",
     },
     DD.map((table) => h(DataTable, { key: table.n, table })),
-    h(
-      "div",
-      { className: "grid", style: { marginTop: 20 } },
-      phaseItems.map((item) =>
-        h(ProjectMilestoneCard, {
-          key: item[1],
-          item,
-          phase: true,
-        }),
-      ),
-    ),
   );
 }
