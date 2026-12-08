@@ -64,6 +64,14 @@ el modo de desarrollo con reinicio automático.
    mientras se registra la cuenta y vuelve a deshabilitarla después.
 4. Configura las credenciales de WhatsApp Business si vas a enviar avisos.
 
+### Publicar la web y la API juntas en Render
+
+`render.yaml` despliega un único servidor Node.js que sirve la web y la API en
+el mismo dominio. Crea el servicio como Blueprint en Render y configura
+`DATABASE_URL` con una base PostgreSQL alojada en internet. No se necesita
+GitHub Pages ni la variable `BARBERSHOP_API_URL` en este modo. La base local
+de tu computadora no estará disponible desde Render.
+
 Para publicar el sitio en GitHub Pages y permitir reservas y acceso
 administrativo desde otros dispositivos:
 

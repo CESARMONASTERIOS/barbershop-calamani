@@ -344,10 +344,10 @@ function wrap(text) {
 const configuredApi = String(globalThis.BARBERSHOP_API_URL || "")
   .trim()
   .replace(/\/+$/, "");
-const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(
-  location.hostname,
-);
-const API = configuredApi || (isLocalDevelopment ? location.origin : "");
+const isGitHubPages =
+  location.hostname === "github.io" ||
+  location.hostname.endsWith(".github.io");
+const API = configuredApi || (isGitHubPages ? "" : location.origin);
 const ADMIN_TOKEN_KEY = "barbershop_admin_token";
 
 function adminFetchOptions(options = {}) {
