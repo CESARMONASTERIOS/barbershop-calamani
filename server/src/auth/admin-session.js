@@ -15,6 +15,13 @@ const cookieOptions = {
 };
 
 function readSessionToken(req) {
+  const authorization = req.headers.authorization;
+  const bearerToken =
+    typeof authorization === "string"
+      ? authorization.match(/^Bearer ([a-f0-9]{64})$/i)?.[1]
+      : undefined;
+  if (bearerToken) return bearerToken;
+
   const sessionCookie = req.headers.cookie
     ?.split(";")
     .map((cookie) => cookie.trim())
@@ -23,13 +30,10 @@ function readSessionToken(req) {
   return sessionCookie?.slice(SESSION_COOKIE.length + 1);
 }
 
-export function createAdminSession(res) {
+export function createAdminSession() {
   const token = randomBytes(32).toString("hex");
   adminSessions.set(token, Date.now() + SESSION_TTL_MS);
-  res.cookie(SESSION_COOKIE, token, {
-    ...cookieOptions,
-    maxAge: SESSION_TTL_MS,
-  });
+  return token;
 }
 
 export function clearAdminSession(req, res) {

@@ -341,7 +341,38 @@ function wrap(text) {
   ];
 }
 
-const API = globalThis.BARBERSHOP_API_URL || location.origin;
+const configuredApi = String(globalThis.BARBERSHOP_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
+const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(
+  location.hostname,
+);
+const API = configuredApi || (isLocalDevelopment ? location.origin : "");
+const ADMIN_TOKEN_KEY = "barbershop_admin_token";
+
+function adminFetchOptions(options = {}) {
+  const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+  return {
+    ...options,
+    credentials: "omit",
+    headers: {
+      ...options.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  };
+}
+
+function saveAdminToken(token) {
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/i.test(token)) {
+    throw new Error("El servidor no devolvió una sesión administrativa válida.");
+  }
+  localStorage.setItem(ADMIN_TOKEN_KEY, token);
+}
+
+function clearAdminToken() {
+  localStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
 function newReservationCode() {
   const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
   const bytes = new Uint8Array(8);
@@ -463,6 +494,6 @@ function saveCitas(citas) {
 export {
   TEAM, SERV, BARB, SUC, PHASE1, DD, SOON, CLS, REL, UW, UH,
   DFD, API, DIAS, NEG, ymd, trabaja, wa, hh, bn, msgNeg, validar,
-  newReservationCode,
+  newReservationCode, adminFetchOptions, saveAdminToken, clearAdminToken,
   clip, wrap, loadCitas, saveCitas,
 };

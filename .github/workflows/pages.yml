@@ -28,10 +28,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Prepare website and API configuration
+        env:
+          BARBERSHOP_API_URL: ${{ vars.BARBERSHOP_API_URL }}
+        run: |
+          mkdir _site
+          cp -R web/. _site/
+          node -e "require('node:fs').writeFileSync('_site/js/api-config.js', 'globalThis.BARBERSHOP_API_URL = ' + JSON.stringify(process.env.BARBERSHOP_API_URL || '') + ';')"
+
       - name: Upload website files
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

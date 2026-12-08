@@ -16,37 +16,48 @@ export function ClientAppointmentLookup() {
       const codigoNormalizado = codigo.trim().toUpperCase();
       const ciNormalizado = ci.trim();
       if (!/^[A-Z0-9-]{1,10}$/.test(codigoNormalizado) || !/^\d{6,9}$/.test(ciNormalizado)) {
-        setError("Ingresa un código de reserva válido y tu cédula de 6 a 9 dígitos.");
+        setError("Revisa el código de reserva y la cédula (de 6 a 9 dígitos).");
         return;
       }
 
       setConsultando(true);
       try {
+        let reserva;
         if (M.API) {
           const query = new URLSearchParams({ ci: ciNormalizado });
           const response = await fetch(
             `${M.API}/api/reservas/${encodeURIComponent(codigoNormalizado)}?${query}`,
           );
-          const result = await response.json().catch(() => ({}));
-          if (response.ok) {
-            setCita(result.cita);
-            return;
+          const contentType = response.headers.get("content-type") || "";
+          if (!contentType.toLowerCase().includes("application/json")) {
+            throw new Error(
+              "El servicio de consulta no respondió correctamente. Inténtalo más tarde.",
+            );
           }
-          const local = buscarCitaLocal(codigoNormalizado, ciNormalizado);
-          if (local) {
-            setCita(local);
-            return;
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.error || "No se pudo consultar la cita.");
           }
-          throw new Error(result.error || "No se pudo consultar la cita.");
+          reserva = result.cita;
+        } else {
+          reserva = buscarCitaLocal(codigoNormalizado, ciNormalizado);
+          if (!reserva) {
+            throw new Error(
+              "No encontramos una cita guardada en este dispositivo. Verifica tus datos o consulta desde el dispositivo donde reservaste.",
+            );
+          }
         }
 
-        const local = buscarCitaLocal(codigoNormalizado, ciNormalizado);
-        if (!local) {
-          throw new Error("No encontramos una cita con ese código y cédula.");
+        if (!reserva) {
+          throw new Error("El servicio no devolvió los datos de la cita.");
         }
-        setCita(local);
+        setCita(reserva);
       } catch (requestError) {
-        setError(requestError.message || "No se pudo consultar la cita.");
+        setError(
+          requestError instanceof TypeError
+            ? "No se pudo conectar con el servicio de citas. Inténtalo más tarde."
+            : requestError.message || "No se pudo consultar la cita.",
+        );
       } finally {
         setConsultando(false);
       }
@@ -68,6 +79,15 @@ export function ClientAppointmentLookup() {
         "form",
         { className: "appointment-lookup", onSubmit: consultar, noValidate: true },
         h(
+          "p",
+          {
+            className: "lead",
+            id: "appointment-lookup-help",
+            style: { gridColumn: "1 / -1", margin: 0 },
+          },
+          "Usa el código mostrado al finalizar tu reserva y la misma cédula registrada.",
+        ),
+        h(
           "label",
           null,
           "Código de reserva",
@@ -77,6 +97,10 @@ export function ClientAppointmentLookup() {
             onChange: (event) => setCodigo(event.target.value.toUpperCase()),
             placeholder: "Ej. BC1234ABCD",
             autoComplete: "off",
+            autoCapitalize: "characters",
+            spellCheck: false,
+            required: true,
+            "aria-describedby": "appointment-lookup-help",
           }),
         ),
         h(
@@ -90,13 +114,16 @@ export function ClientAppointmentLookup() {
             onChange: (event) => setCi(event.target.value.replace(/\D/g, "")),
             placeholder: "La cédula usada al reservar",
             autoComplete: "off",
+            minLength: 6,
+            required: true,
+            "aria-describedby": "appointment-lookup-help",
           }),
         ),
         error && h("div", { className: "err", role: "alert" }, error),
         h(
           "button",
           { className: "btn", type: "submit", disabled: consultando },
-          consultando ? "Consultando…" : "Consultar mi cita",
+          consultando ? "Buscando…" : "Buscar mi cita",
         ),
       ),
       cita &&

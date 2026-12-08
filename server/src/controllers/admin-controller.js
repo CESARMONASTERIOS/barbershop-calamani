@@ -67,8 +67,8 @@ export async function setupAdmin(req, res) {
     }
 
     loginAttempts.delete(req.ip);
-    createAdminSession(res);
-    return res.status(201).json({ ok: true });
+    const token = createAdminSession();
+    return res.status(201).json({ ok: true, token });
   } catch (error) {
     return databaseUnavailable(res, error);
   }
@@ -95,8 +95,8 @@ export async function loginAdmin(req, res) {
   try {
     if (await verifyAdmin(username, password)) {
       loginAttempts.delete(req.ip);
-      createAdminSession(res);
-      return res.json({ ok: true });
+      const token = createAdminSession();
+      return res.json({ ok: true, token });
     }
 
     recordFailedAttempt(req.ip);

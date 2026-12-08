@@ -9,7 +9,7 @@ export function ClientAppointmentSection() {
       id: "mis-citas",
       eyebrow: "Tus reservas",
       title: "Consulta tu cita",
-      lead: "Ingresa el código de reserva y la cédula que usaste al reservar.",
+      lead: "Consulta el estado de tu reserva con el código que recibiste al agendar y la cédula del titular.",
     },
     h(ClientAppointmentLookup),
   );

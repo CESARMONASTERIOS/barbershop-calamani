@@ -2,7 +2,11 @@
   "name": "barbershop-calamani-api",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node --watch index.js", "start": "node index.js" },
+  "scripts": {
+    "dev": "node --watch index.js",
+    "start": "node index.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

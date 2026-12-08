@@ -64,10 +64,23 @@ el modo de desarrollo con reinicio automático.
    mientras se registra la cuenta y vuelve a deshabilitarla después.
 4. Configura las credenciales de WhatsApp Business si vas a enviar avisos.
 
-Para el despliegue en internet, configura las variables requeridas en el
-servicio Node. Si alojas la web en un dominio distinto, configura
-`FRONTEND_ORIGIN` con el origen exacto del sitio y la URL de la API en
-`window.BARBERSHOP_API_URL`, en `web/index.html`.
+Para publicar el sitio en GitHub Pages y permitir reservas y acceso
+administrativo desde otros dispositivos:
+
+1. Despliega el backend Node.js en Render con `render.yaml` y configura
+   `DATABASE_URL` en el servicio. Si el servicio ya existe, verifica que
+   `FRONTEND_ORIGIN` sea `https://cesarmonasterios.github.io`.
+2. En GitHub, abre **Settings → Secrets and variables → Actions → Variables**
+   y crea la variable `BARBERSHOP_API_URL` con la URL pública del backend
+   (por ejemplo, `https://tu-servicio.onrender.com`, sin `/` al final).
+3. Vuelve a ejecutar **Deploy website to GitHub Pages**. El flujo inserta la URL
+   al preparar los archivos estáticos. Si la variable falta, el panel muestra
+   instrucciones en vez de intentar interpretar la página HTML de GitHub como
+   una respuesta JSON.
+4. El primer registro administrativo en producción requiere habilitar
+   temporalmente `ADMIN_SETUP_ENABLED=true` en el servicio, registrar la cuenta
+   y deshabilitarlo de nuevo. Cada teléfono inicia su propia sesión, que vence
+   a las 8 horas.
 
 No publiques el archivo `.env` ni credenciales. `.gitignore` excluye estos
 archivos; el ejemplo de configuración no contiene credenciales activas.

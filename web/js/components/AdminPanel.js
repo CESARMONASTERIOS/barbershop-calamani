@@ -3,9 +3,26 @@ import { React, h } from "../react-runtime.js";
 
 const { hh, bn, wa, msgNeg } = M;
 
-  function mensajeErrorApi(response, result, fallback) {
-    return result.error || fallback;
+function mensajeErrorApi(result, fallback) {
+  return result.error || fallback;
+}
+
+function mensajeErrorSolicitud(error, fallback) {
+  if (error instanceof TypeError) {
+    return "No se pudo conectar con la API. Revisa BARBERSHOP_API_URL y que el servidor Node.js esté disponible.";
   }
+  return error.message || fallback;
+}
+
+async function leerRespuestaApi(response) {
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new Error(
+      "La URL configurada no corresponde a la API Node.js. Configura BARBERSHOP_API_URL en GitHub Actions con la URL pública del servidor.",
+    );
+  }
+  return response.json();
+}
 
 export function AdminPanel({ onAuthChange }) {
     const [citas, setCitas] = React.useState([]);
@@ -21,15 +38,26 @@ export function AdminPanel({ onAuthChange }) {
 
     React.useEffect(() => {
       let activo = true;
-      fetch(`${M.API}/api/admin/session`, { credentials: "include" })
+      if (!M.API) {
+        setError(
+          "El servidor API no está configurado. Publica el backend Node.js y configura BARBERSHOP_API_URL en GitHub Actions.",
+        );
+        onAuthChange(false);
+        setRevisandoSesion(false);
+        return () => {
+          activo = false;
+        };
+      }
+
+      fetch(`${M.API}/api/admin/session`, M.adminFetchOptions())
         .then(async (response) => {
           if (response.status === 401) {
+            M.clearAdminToken();
             const setupResponse = await fetch(`${M.API}/api/admin/setup-status`);
-            const setupResult = await setupResponse.json();
+            const setupResult = await leerRespuestaApi(setupResponse);
             if (!setupResponse.ok) {
               throw new Error(
                 mensajeErrorApi(
-                  setupResponse,
                   setupResult,
                   "No se pudo revisar el acceso administrativo.",
                 ),
@@ -41,10 +69,10 @@ export function AdminPanel({ onAuthChange }) {
               setupEnabled: setupResult.setupEnabled === true,
             };
           }
-          const result = await response.json();
+          const result = await leerRespuestaApi(response);
           if (!response.ok) {
             throw new Error(
-              mensajeErrorApi(response, result, "No se pudo verificar la sesión."),
+              mensajeErrorApi(result, "No se pudo verificar la sesión."),
             );
           }
           return {
@@ -62,7 +90,7 @@ export function AdminPanel({ onAuthChange }) {
         })
         .catch((requestError) => {
           if (!activo) return;
-          setError(requestError.message || "No se pudo verificar la sesión.");
+          setError(mensajeErrorSolicitud(requestError, "No se pudo verificar la sesión."));
           onAuthChange(false);
         })
         .finally(() => {
@@ -78,12 +106,12 @@ export function AdminPanel({ onAuthChange }) {
       if (!autenticado) return;
       let activo = true;
       setCargandoCitas(true);
-      fetch(`${M.API}/api/admin/reservas`, { credentials: "include" })
+      fetch(`${M.API}/api/admin/reservas`, M.adminFetchOptions())
         .then(async (response) => {
-          const result = await response.json();
+          const result = await leerRespuestaApi(response);
           if (!response.ok) {
             throw new Error(
-              mensajeErrorApi(response, result, "No se pudieron cargar las citas."),
+              mensajeErrorApi(result, "No se pudieron cargar las citas."),
             );
           }
           return result.citas || [];
@@ -92,7 +120,11 @@ export function AdminPanel({ onAuthChange }) {
           if (activo) setCitas(reservas);
         })
         .catch((requestError) => {
-          if (activo) setError(requestError.message || "No se pudieron cargar las citas.");
+          if (activo) {
+            setError(
+              mensajeErrorSolicitud(requestError, "No se pudieron cargar las citas."),
+            );
+          }
         })
         .finally(() => {
           if (activo) setCargandoCitas(false);
@@ -109,17 +141,16 @@ export function AdminPanel({ onAuthChange }) {
       try {
         const response = await fetch(
           `${M.API}/api/admin/reservas/${encodeURIComponent(id)}`,
-          {
+          M.adminFetchOptions({
             method: "PATCH",
-            credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ estado }),
-          },
+          }),
         );
-        const result = await response.json();
+        const result = await leerRespuestaApi(response);
         if (!response.ok) {
           throw new Error(
-            mensajeErrorApi(response, result, "No se pudo actualizar la cita."),
+            mensajeErrorApi(result, "No se pudo actualizar la cita."),
           );
         }
         setCitas((actuales) =>
@@ -128,7 +159,7 @@ export function AdminPanel({ onAuthChange }) {
           ),
         );
       } catch (requestError) {
-        setError(requestError.message || "No se pudo actualizar la cita.");
+        setError(mensajeErrorSolicitud(requestError, "No se pudo actualizar la cita."));
       } finally {
         setEnviando(false);
       }
@@ -142,18 +173,16 @@ export function AdminPanel({ onAuthChange }) {
         const esRegistro = cuentaConfigurada === false;
         const response = await fetch(
           `${M.API}/api/admin/${esRegistro ? "setup" : "login"}`,
-          {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: usuario.trim(), password }),
-          },
+          M.adminFetchOptions({
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: usuario.trim(), password }),
+          }),
         );
-        const result = await response.json();
+        const result = await leerRespuestaApi(response);
         if (!response.ok) {
           throw new Error(
             mensajeErrorApi(
-              response,
               result,
               esRegistro
                 ? "No se pudo crear la cuenta administrativa."
@@ -161,11 +190,12 @@ export function AdminPanel({ onAuthChange }) {
             ),
           );
         }
+        M.saveAdminToken(result.token);
         setAutenticado(true);
         onAuthChange(true);
         setPassword("");
       } catch (requestError) {
-        setError(requestError.message || "No se pudo iniciar sesión.");
+        setError(mensajeErrorSolicitud(requestError, "No se pudo iniciar sesión."));
       } finally {
         setEnviando(false);
       }
@@ -279,15 +309,21 @@ export function AdminPanel({ onAuthChange }) {
               try {
                 const response = await fetch(`${M.API}/api/admin/logout`, {
                   method: "POST",
-                  credentials: "include",
+                  ...M.adminFetchOptions(),
                 });
                 if (!response.ok) {
                   throw new Error("No se pudo cerrar la sesión.");
                 }
+                M.clearAdminToken();
                 setAutenticado(false);
                 onAuthChange(false);
               } catch (requestError) {
-                setError(requestError.message || "No se pudo cerrar la sesión.");
+                setError(
+                  mensajeErrorSolicitud(
+                    requestError,
+                    "No se pudo cerrar la sesión.",
+                  ),
+                );
               }
             },
           },
