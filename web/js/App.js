@@ -1,6 +1,5 @@
 import { React, h, Fragment } from "./react-runtime.js";
 import { TEAM } from "./model.js";
-import { AdminPanel } from "./components/AdminPanel.js";
 import { BranchesSection } from "./components/store/BranchesSection.js";
 import { BookingSection } from "./components/store/BookingSection.js";
 import { ClientAppointmentSection } from "./components/store/ClientAppointmentSection.js";
@@ -39,18 +38,6 @@ export function AppView({ BookingController }) {
   const [role, setRole] = React.useState(
     () => (location.hash === "#admin" ? "admin" : "client"),
   );
-  const [adminAuthenticated, setAdminAuthenticated] = React.useState(
-    () => sessionStorage.getItem("bc_admin") === "activo",
-  );
-
-  const onAdminAuthChange = React.useCallback((authenticated) => {
-    setAdminAuthenticated(authenticated);
-    if (authenticated) {
-      sessionStorage.setItem("bc_admin", "activo");
-    } else {
-      sessionStorage.removeItem("bc_admin");
-    }
-  }, []);
 
   React.useEffect(() => {
     const syncRole = () => {
@@ -64,15 +51,8 @@ export function AppView({ BookingController }) {
     return () => window.removeEventListener("hashchange", syncRole);
   }, []);
 
-  const showClientSections = role === "client" || adminAuthenticated;
-  const showAdminProject =
-    role === "admin" && adminAuthenticated;
-  const links =
-    role === "client"
-      ? CLIENT_NAV
-      : adminAuthenticated
-        ? ADMIN_NAV
-        : [];
+  const showAdminProject = role === "admin";
+  const links = role === "client" ? CLIENT_NAV : ADMIN_NAV;
 
   return h(
     Fragment,
@@ -89,19 +69,22 @@ export function AppView({ BookingController }) {
     h(
       "main",
       null,
-      role === "admin" &&
-        h(AdminPanel, { onAuthChange: onAdminAuthChange }),
+      showAdminProject &&
+        h(
+          "p",
+          { className: "lead role-admin", role: "note" },
+          "Vista de presentación: el material del proyecto está disponible. La gestión de citas y los datos de clientes requieren un servidor.",
+        ),
       showAdminProject && h(StatCards),
       showAdminProject && h(PhaseOneSection),
-      showClientSections &&
-        h(
-          Fragment,
-          null,
-          h(ServicesSection),
-          h(TeamSection),
-          h(BranchesSection),
-          h(BookingSection, { BookingController }),
-        ),
+      h(
+        Fragment,
+        null,
+        h(ServicesSection),
+        h(TeamSection),
+        h(BranchesSection),
+        h(BookingSection, { BookingController }),
+      ),
       role === "client" && h(ClientAppointmentSection),
       showAdminProject && h(AdminProjectSections),
     ),

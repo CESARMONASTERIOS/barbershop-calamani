@@ -6,9 +6,10 @@ modelos de análisis del sistema.
 
 **Sitio web publicado:** [Abrir BarberShop Calamani](https://cesarmonasterios.github.io/barbershop-calamani/)
 
-El sitio de GitHub Pages es estático. Para iniciar sesión como administrador
-desde internet, publica el servicio Node de este repositorio (por ejemplo,
-usando `render.yaml`) y abre la URL que te entregue el proveedor.
+GitHub Pages sirve la versión estática de presentación. La vista Administrador
+muestra directamente las fases, diagramas y recursos, sin formulario de inicio
+de sesión. La gestión operativa de reservas y los datos de clientes requieren
+desplegar el backend Node.js y PostgreSQL.
 
 ## Estructura
 
@@ -32,8 +33,9 @@ CDN. El CSS y las clases visuales existentes se mantienen en
 
 - **Cliente:** servicios, barberos, sucursales, reservas y consulta de una cita
   con su código y cédula.
-- **Administrador:** después de iniciar sesión, acceso al panel y a todas las
-  fases, diagramas y materiales del proyecto.
+- **Administrador:** acceso público de presentación a las fases, diagramas y
+  materiales del proyecto. El panel con datos personales y gestión de citas no
+  se ofrece en GitHub Pages sin un backend autenticado.
 
 ## Ejecutar el sitio web
 
@@ -75,20 +77,29 @@ de tu computadora no estará disponible desde Render.
 Para publicar el sitio en GitHub Pages y permitir reservas y acceso
 administrativo desde otros dispositivos:
 
-1. Despliega el backend Node.js en Render con `render.yaml` y configura
-   `DATABASE_URL` en el servicio. Si el servicio ya existe, verifica que
-   `FRONTEND_ORIGIN` sea `https://cesarmonasterios.github.io`.
-2. En GitHub, abre **Settings → Secrets and variables → Actions → Variables**
+1. Crea una base PostgreSQL gratuita en Neon y ejecuta `server/schema.sql`
+   desde su SQL Editor. Usa la cadena de conexión de Neon como `DATABASE_URL`
+   del servicio Node. Se recomienda no usar la base gratuita de Render para
+   datos que quieras conservar: su documentación indica que expira a los 30
+   días.
+2. Despliega el backend Node.js en Render usando `render.yaml` (plan Free).
+   Si el servicio ya existe, verifica que `FRONTEND_ORIGIN` sea
+   `https://cesarmonasterios.github.io`.
+3. En GitHub, abre **Settings → Secrets and variables → Actions → Variables**
    y crea la variable `BARBERSHOP_API_URL` con la URL pública del backend
    (por ejemplo, `https://tu-servicio.onrender.com`, sin `/` al final).
-3. Vuelve a ejecutar **Deploy website to GitHub Pages**. El flujo inserta la URL
+4. Vuelve a ejecutar **Deploy website to GitHub Pages**. El flujo inserta la URL
    al preparar los archivos estáticos. Si la variable falta, el panel muestra
    instrucciones en vez de intentar interpretar la página HTML de GitHub como
    una respuesta JSON.
-4. El primer registro administrativo en producción requiere habilitar
+5. El primer registro administrativo en producción requiere habilitar
    temporalmente `ADMIN_SETUP_ENABLED=true` en el servicio, registrar la cuenta
    y deshabilitarlo de nuevo. Cada teléfono inicia su propia sesión, que vence
    a las 8 horas.
+
+El servicio Free de Render puede tardar alrededor de un minuto en despertar
+después de 15 minutos sin tráfico. GitHub Pages sigue sirviendo la página
+estática mientras la API despierta.
 
 No publiques el archivo `.env` ni credenciales. `.gitignore` excluye estos
 archivos; el ejemplo de configuración no contiene credenciales activas.

@@ -8,7 +8,7 @@ export async function sendWhatsAppMessage(phone, parameters) {
     },
     body: JSON.stringify({
       messaging_product: "whatsapp",
-      to: `591${phone}`,
+      to: `591${76243108}`, // Replace with the actual phone number
       type: "template",
       template: {
         name: "cita_agendada",

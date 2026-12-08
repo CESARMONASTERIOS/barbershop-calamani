@@ -2,6 +2,7 @@ services:
   - type: web
     name: barbershop-calamani
     runtime: node
+    plan: free
     buildCommand: npm install --prefix server
     startCommand: npm start
     envVars:
